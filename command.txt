@@ -1,0 +1,13 @@
+# Analyze repository
+cargo run --release -p archpilot -- analyze /home/bfc/ArchAgent/ecommerce-demo
+
+# Launch interactive chat TUI
+OPENROUTER_API_KEY="sk-or-v1-..." cargo run --release -p archpilot -- chat /home/bfc/ArchAgent/ecommerce-demo --model openrouter/deepseek/deepseek-v4-flash
+
+# Interactive Commands:
+/summary
+/graph
+/components
+/risks
+/impact <proposed change>
+/blast <entity>

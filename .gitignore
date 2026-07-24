@@ -5,3 +5,15 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .hypothesis/
+*.log
+*.zip
+.DS_Store
+
+# ArchPilot Artifacts & Build Target
+/target
+.archpilot/
+/fuzz/artifacts
+/fuzz/corpus
+/fuzz/target
+/CodeBoarding/
+/opencode/

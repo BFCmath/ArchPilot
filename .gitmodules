@@ -1,8 +1,0 @@
-[submodule "CodeBoarding"]
-	path = CodeBoarding
-	url = https://github.com/CodeBoarding/CodeBoarding
-	branch = main
-[submodule "opencode"]
-	path = opencode
-	url = https://github.com/anomalyco/opencode/
-	branch = dev

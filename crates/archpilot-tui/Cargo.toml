@@ -1,0 +1,31 @@
+[package]
+name = "archpilot-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+archpilot-agent = { path = "../archpilot-agent" }
+archpilot-analysis = { path = "../archpilot-analysis" }
+archpilot-core = { path = "../archpilot-core" }
+archpilot-provider = { path = "../archpilot-provider" }
+archpilot-session = { path = "../archpilot-session" }
+anyhow.workspace = true
+arboard = { version = "=3.6.1", default-features = false }
+base64 = "=0.22.1"
+chrono.workspace = true
+crossterm.workspace = true
+futures-util.workspace = true
+pulldown-cmark = "=0.13.4"
+ratatui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+syntect = "=5.3.0"
+tokio.workspace = true
+tui-textarea = { package = "tui-textarea-2", version = "=0.12.1", features = ["crossterm"] }
+unicode-segmentation.workspace = true
+unicode-width = "=0.2.2"
+
+[lints]
+workspace = true

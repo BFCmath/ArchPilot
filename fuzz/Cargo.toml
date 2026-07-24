@@ -1,0 +1,31 @@
+[package]
+name = "archpilot-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+archpilot-analysis = { path = "../crates/archpilot-analysis" }
+archpilot-core = { path = "../crates/archpilot-core" }
+libfuzzer-sys = "0.4.10"
+serde_json = "1"
+tempfile = "3"
+
+[[bin]]
+name = "parser"
+path = "fuzz_targets/parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "graph"
+path = "fuzz_targets/graph.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

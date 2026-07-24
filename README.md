@@ -1,126 +1,136 @@
 # ArchPilot
 
-ArchPilot is a demo-ready Software Architecture Intelligence Agent. It analyzes a local repository, builds an architecture knowledge layer, reports design risks, generates Mermaid diagrams, and answers architecture-level questions in a coding-agent-style CLI.
-
-See [ARCHPILOT_DELTA.md](ARCHPILOT_DELTA.md) for what ArchPilot adds on top of CodeBoarding and opencode.
-
-## Setup
+ArchPilot is a native, read-only architecture intelligence TUI for local repositories. It analyzes source in process, stores reproducible architecture knowledge beside the repository, and keeps conversations in XDG application state.
 
 ```bash
-cd /pfss/mlde/workspaces/mlde_wsp_IAS_SAMMerge/Human2Robot/ArchAgent
-python -m pip install -e .
+cargo build --release
+./target/release/archpilot chat /path/to/repository
 ```
 
-No LLM API key is required for deterministic mode. Real LLM workflow uses OpenRouter.
+The native terminal interface supports a virtualized Markdown transcript, complete keyboard and mouse scrolling, sticky-tail streaming, text selection/copy, multiline Unicode input, command and slash completion, responsive sidebar, dialogs, durable sessions, model selection, prompt queuing, and cancellation. Press `Ctrl+P` for commands or `Ctrl+X` for leader shortcuts. See [the interaction behavior matrix](docs/TUI_BEHAVIOR.md).
 
-## Usage
+No Python, Bun, or external node checkout is needed to build or run it.
+
+## What works natively
+
+- Managed LSP semantic enrichment for Python, TypeScript/JavaScript, Go, Java, PHP, Rust, and C#, with an explicit tree-sitter fallback and visible degradation.
+- Definitions, references, calls, imports, implementation and hierarchy relations with qualified symbol identities, call sites, provenance, confidence, and source spans.
+- Six graph layers, deterministic seeded Leiden clustering, stable component lineage, validated model abstraction, exact-formula health findings, evidence, feature impact, and blast-radius paths.
+- Crash-recoverable schema-v2 knowledge under `.archpilot/`, with an fsynced rollback journal and serialized readers/writers, freshness classification, clean legacy-artifact archival, SQLite knowledge export, Mermaid text, and a self-contained HTML graph.
+- Durable SQLite sessions, continuation, transcript restoration, FIFO prompt admission, streaming model responses, cancellation isolation, and offline answers.
+- Native provider protocols for OpenAI-compatible APIs, Azure OpenAI, Anthropic, Gemini, Cohere, and Ollama. Bedrock is catalogued but reports a precise unsupported-adapter error in this build.
+- A reducer-driven Ratatui interface with a grapheme-safe multiline prompt and guaranteed terminal restoration. `/graph` opens the self-contained local SVG graph in the system browser; the graph keybinding keeps the in-terminal component picker.
+
+Language servers are attempted when a manifest-owned executable and Bubblewrap
+sandbox are present and a fixed namespace/read-only-bind probe succeeds. Unsafe
+launch remains disabled by default. Managed children receive an empty environment
+plus only runtime paths, cache-backed `HOME`, temporary-directory, and locale
+allowlists; provider credentials are never inherited. Owned executable receipts
+are rehashed before launch, and declared Node/Java/.NET runtimes must report their
+pinned versions. The pinned
+`rust-analyzer` can be installed only with explicit consent:
 
 ```bash
-archpilot analyze ./CodeBoarding
-archpilot demo ./opencode
-archpilot chat ./opencode
-archpilot show diagram ./opencode
+archpilot install-lsp rust-analyzer --yes
 ```
 
-One-shot chat:
+Incremental refresh fingerprints files, detects renames/deletes, invalidates the
+reverse dependency region, opens only affected LSP documents, and preserves
+component identity with overlap lineage. A failed or interrupted refresh is
+recovered from the durable artifact journal before a reader can observe it.
 
-```bash
-archpilot chat ./opencode --question "what are the top design risks?"
-archpilot chat ./opencode --question "what is the blast radius of changing packages/opencode/src/session/session.ts?"
-archpilot chat ./opencode --question "generate an ADR for that refactor"
-```
-
-Optional OpenRouter-backed answer, grounded by ArchPilot artifacts first:
-
-```bash
-archpilot chat ./opencode \
-  --llm \
-  --model openrouter/owl-alpha \
-  --api-key-file api-key.txt \
-  --question "what are the top design risks?"
-```
-
-Full LLM workflow:
-
-```bash
-archpilot analyze ./opencode --llm --model openrouter/owl-alpha --api-key-file api-key.txt
-archpilot demo ./opencode --llm --model openrouter/owl-alpha --api-key-file api-key.txt
-archpilot chat ./opencode --llm --model openrouter/owl-alpha --api-key-file api-key.txt
-```
-
-Interactive chat is multi-round:
-
-```bash
-archpilot chat ./opencode
-```
-
-When run in a real terminal, `chat` opens a full-screen TUI with a transcript pane, status/header bar, bottom prompt, scrolling, and slash commands. Use `--plain` for line-based mode in pipes or simple terminals.
-
-Useful slash commands:
+## Commands
 
 ```text
-/help                 show commands
-/scan                 re-run repository analysis
-/summary              explain architecture
-/components           list main components
-/risks                list top design risks
-/smells               show files for current smell/risk
-/blast <target>       change impact for file/component
-/refactor             recommend refactor for current risk
-/adr [topic]          generate ADR
-/graph                write graph.md and graph.html paths
-/open graph           open graph.html in browser
-/files <component>    list files for component
-/exit                 quit
+/help
+/summary
+/components
+/risks
+/risk
+/risk <number|name|id>
+/impact <feature-or-change-intent>
+/blast <file-or-component>
+/evidence
+/evidence all
+/methods [query]
+/definitions <symbol>
+/references <symbol>
+/callpath <source> <target>
+/hierarchy [symbol]
+/packages
+/provenance [relation]
+/diagnostics
+/abstraction
+/enrich
+/json
+/json raw
+/graph                 open the local architecture graph in a browser
+/refresh [full]
+/refresh_status
+/model [provider/model]
+/sessions
+/cancel
+/exit
 ```
 
-## Generated Artifacts
+Risk workflow: run `/risks` to see a ranked, numbered overview. Then use `/risk 1`
+or `/risk <component-or-finding>` for a decision-ready explanation with likely
+consequences, validation areas, source evidence, and unknowns. Follow it with
+`/evidence` or `/blast <entity>` when you need to inspect the dependency details.
 
-ArchPilot writes stable artifacts into the analyzed repository:
+Impact analysis is hybrid: when a model is configured, it interprets the requested
+change and proposes repository anchors; ArchPilot validates those anchors against the
+snapshot and computes all graph paths and evidence deterministically. Offline mode
+uses artifact matching only and clearly reports unknowns instead of inventing impact.
+With the default `enrichment = "ask"` policy, `/enrich` explicitly authorizes one
+cancellable architecture-abstraction request. Unknown IDs or evidence fail strict
+validation, malformed output is retried once, and failure records a deterministic
+degraded fallback without fabricating repository structure.
 
-```text
-.archpilot/
-  analysis.json
-  architecture_graph.json
-  health_report.json
-  llm_insights.json
-  llm_trace.jsonl
-  summary.md
-  diagram.mmd
-  graph.md
-  graph.html
-  adrs/
-```
-
-## Demo Script
+Session continuation:
 
 ```bash
-archpilot demo ./opencode
-archpilot chat ./opencode
+archpilot chat <repo> --continue
+archpilot chat <repo> --session <id>
+archpilot chat <repo> --model <provider/model>
+archpilot chat <repo> --offline
+archpilot doctor
+archpilot doctor --model openrouter/deepseek/deepseek-v4-flash
 ```
 
-Suggested prompts:
+## Configuration and credentials
 
-```text
-explain the architecture
-what are the main components?
-what are the top design risks?
-what is the blast radius of changing packages/opencode?
-recommend a refactor for the riskiest component
-generate an ADR for that refactor
-show diagram
-/graph
-/blast packages/app
-/smells
-/refactor
-/adr extract app boundary
+Global configuration is `~/.config/archpilot/config.toml`. A repository may provide `.archpilot.toml` for non-secret analysis/model choices. Environment variables override the configured model.
+
+```toml
+model = "openrouter/anthropic/claude-sonnet-4"
+enrichment = "ask"
+max_file_bytes = 4194304
+allow_unsandboxed_lsp = false
 ```
 
-## How Existing Projects Are Reused
+Provider credentials are read from environment variables (e.g., `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_API_KEY`) and automatically loaded from standard `.env` files. Repository-local secret-like keys in `.archpilot.toml` are rejected.
 
-CodeBoarding inspired the analyzer pipeline: repository scan, component extraction, dependency graph, health categories, Mermaid architecture output, and artifact-first architecture knowledge.
+## Storage and read-only boundary
 
-opencode inspired the command structure and UX: terse command verbs, polished terminal output, interactive chat loop, and coding-agent-style architecture questions.
+- `.archpilot/` contains only versioned architecture knowledge and generated graph/report artifacts.
+- `~/.local/state/archpilot/archpilot.db` contains sessions, messages, selections, and report snapshots.
+- Source reads canonicalize paths and reject absolute paths, traversal, and symlink escapes.
+- There are no shell, editing, patching, deletion, web, plugin, or subagent tools in the architecture-agent runtime.
 
-The deterministic analyzer intentionally avoids depending on CodeBoarding LSP/tokei or opencode Bun runtime so demos work reliably without API keys or external language-server setup. When `--llm` is enabled, OpenRouter `openrouter/owl-alpha` adds grounded architecture reasoning on top of the generated artifacts.
-# ArchPilot
+The authoritative behavioral contract is [ARCHPILOT_PRODUCT_REQUIREMENTS.md](ARCHPILOT_PRODUCT_REQUIREMENTS.md). Implementation boundaries are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Development gates
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
+cargo check --manifest-path fuzz/Cargo.toml --bins
+scripts/performance-baseline.sh
+scripts/tui-pty-smoke.sh
+# Requires all pinned analyzers, verified Bubblewrap, and authentic captures:
+scripts/semantic-release-gates.sh
+```
+
+The workspace is MIT licensed. Upstream research attribution is retained in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); neither upstream project is linked or required at runtime.
